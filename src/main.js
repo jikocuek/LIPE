@@ -21,7 +21,7 @@ const scene = new THREE.Scene();
 scene.background = SKY.clone();
 scene.fog = new THREE.Fog(0xcfe0ee, 45, 130);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 250);
-const CAM = new THREE.Vector3(0, 7.4, 14.5), LOOK = new THREE.Vector3(0, 1.2, -4);
+const CAM = new THREE.Vector3(0.5, 7.4, 14.5), LOOK = new THREE.Vector3(0.8, 1.2, -4);
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -135,17 +135,21 @@ function makeChar(o) {
   const legs = [limb(0.27, 0.62, 0.29, o.pants, -0.17, 0.66), limb(0.27, 0.62, 0.29, o.pants, 0.17, 0.66)];
   const arms = [limb(0.22, 0.68, 0.23, o.shirt, -0.46, 1.34, o.skin), limb(0.22, 0.68, 0.23, o.shirt, 0.46, 1.34, o.skin)];
   const torso = pill(0.72, 0.9, 0.46, o.shirt); torso.position.y = 1.02;
-  const head = new THREE.Group(); head.position.y = 1.72;
+  const head = new THREE.Group(); head.position.y = 1.78; head.scale.setScalar(1.18);
   const skull = ball(0.33, 0.33, 0.32, o.skin, 0, 0, 0);
   const hair = new THREE.Mesh(geos.hair || (geos.hair = new THREE.SphereGeometry(0.355, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42)), M(o.hair));
   hair.position.y = 0.02; hair.rotation.x = -0.25;
   const mouth = ball(0.09, 0.028, 0.03, 0x7a2d2d, 0, -0.14, 0.295);
-  const eyes = [-0.12, 0.12].map((x) => ball(0.045, 0.06, 0.03, 0x1d1d24, x, 0.04, 0.3));
+  const eyes = [-0.12, 0.12].map((x) => {
+    const e = new THREE.Group(); e.position.set(x, 0.02, 0.3);
+    e.add(ball(0.062, 0.08, 0.035, 0x1d1d24, 0, 0, 0), ball(0.022, 0.026, 0.012, 0xffffff, 0.018, 0.028, 0.033));
+    return e;
+  });
   const nose = ball(0.045, 0.05, 0.055, o.skin, 0, -0.04, 0.32);
   const extra = [nose];
   for (const x of [-1, 1]) {
     const brow = ball(0.07, 0.016, 0.02, o.hair, x * 0.12, 0.13, 0.3); brow.rotation.z = -x * 0.1;
-    extra.push(brow, ball(0.05, 0.08, 0.05, o.skin, x * 0.325, 0, 0), ball(0.014, 0.018, 0.01, 0xffffff, x * 0.12 + 0.012, 0.062, 0.33), ball(0.05, 0.03, 0.015, 0xe8948a, x * 0.2, -0.08, 0.26));
+    extra.push(brow, ball(0.05, 0.08, 0.05, o.skin, x * 0.325, 0, 0), ball(0.05, 0.03, 0.015, 0xe8948a, x * 0.2, -0.08, 0.26));
   }
   const style = Math.floor(Math.random() * 3);
   if (style === 1) extra.push(ball(0.16, 0.14, 0.16, o.hair, 0, 0.31, -0.06));
@@ -176,11 +180,11 @@ function setTag(s, name, job, icon) {
 const officer = makeChar({ shirt: 0x1b2a5c, pants: 0x1b2a5c, skin: 0xf2c9a0, hair: 0x1b2a5c });
 officer.g.scale.setScalar(1.3); officer.g.position.set(2.4, 0, 0.1); scene.add(officer.g);
 {
-  const cap = box(0.74, 0.22, 0.74, 0xffffff); cap.position.y = 2.1;
-  const visor = box(0.6, 0.06, 0.3, 0x1b2a5c); visor.position.set(0, 1.98, 0.42);
-  const must = box(0.42, 0.09, 0.05, 0x5a3a1c); must.position.set(0, 1.64, 0.32);
+  const cap = box(0.74, 0.22, 0.74, 0xffffff); cap.position.y = 0.34;
+  const visor = box(0.6, 0.06, 0.3, 0x1b2a5c); visor.position.set(0, 0.23, 0.3);
+  const must = box(0.42, 0.09, 0.05, 0x5a3a1c); must.position.set(0, -0.09, 0.34);
   const badge = box(0.12, 0.12, 0.04, 0xffd23f); badge.position.set(0.2, 1.25, 0.23);
-  officer.g.add(cap, visor, must, badge);
+  officer.head.add(cap, visor, must); officer.g.add(badge);
 }
 // title di atas kepala petugas
 {
@@ -197,7 +201,7 @@ officer.g.scale.setScalar(1.3); officer.g.position.set(2.4, 0, 0.1); scene.add(o
   const add = (m, x, y, z, parent = officer.g) => { m.position.set(x, y, z); parent.add(m); return m; };
   add(box(0.11, 0.44, 0.04, 0xc62828), 0, 1.12, 0.25);
   for (const x of [-1, 1]) { add(box(0.26, 0.08, 0.3, 0xffd23f), x * 0.38, 1.42, 0); add(ball(0.035, 0.035, 0.02, 0xffd23f, 0, 0, 0), x * 0.14, 1.04, 0.24); }
-  add(box(0.16, 0.16, 0.05, 0xffd23f), 0, 2.12, 0.38);
+  add(box(0.16, 0.16, 0.05, 0xffd23f), 0, 0.36, 0.38, officer.head);
   add(box(3.7, 0.12, 1.45, 0xf1d9a7), 2.4, 1.16, 1.2, scene);
   add(box(2.9, 0.62, 0.06, 0x1b2a5c), 2.4, 0.55, 1.83, scene);
   for (const y of [0.2, 0.9]) add(box(3, 0.06, 0.08, 0xffd23f), 2.4, y, 1.86, scene);
@@ -475,6 +479,7 @@ async function process(a) {
   if (d.kind === 'disaster') officer.skull.material = angryMat;
   await Promise.all([voice, T(3300)]);
   $('fjob').textContent = d.job; officerTalk = false;
+  $('form').classList.remove('show');
   const hideBanner = banner(d.kind, no ? 'DITOLAK' : `LOLOS · ${d.banner}`, no ? 'Permohonan belum disetujui' : d.kind === 'disaster' ? a.reason : `Mau jadi ${d.thing}`, `dari ${a.user}`, no ? '⛔' : d.icon);
   verdictFx(c, !no);
   if (!no) { speak(d.banner); applyFx(d.fx, c); } setTag(c.tag, a.user, d.job, d.icon); 
@@ -553,11 +558,13 @@ $('bDemo').onclick = () => { begin(); $('vw').textContent = '● demo'; startDem
 $('relay').value = store.get('relayUrl') || '';
 $('bLive').onclick = () => {
   const raw = $('url').value.trim(), user = (raw.match(/@([\w.]+)/)?.[1] || raw).replace(/^@/, ''), custom = $('relay').value.trim();
-  const embedded = !!(window.Capacitor && window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable('CapacitorNodeJS'));
-  if (!user) { $('st').textContent = 'Isi username TikTok yang sedang LIVE'; return; }
-  if (!custom && !embedded) { $('st').textContent = 'APK ini tanpa Node tertanam: isi alamat relay (ws://…) atau pakai Mode Demo'; return; }
+  const embedded = !!window.Capacitor?.isPluginAvailable?.('CapacitorNodeJS');
+  const cast = $('rtmpServer').value.trim() && $('rtmpKey').value.trim();
+  if (!user && !cast) { $('st').textContent = 'Isi username, atau server URL dan stream key'; return; }
   store.set('ttUser', user); store.set('relayUrl', custom); begin();
-  startBroadcast((t) => toast('Siaran', t));
+  startBroadcast((t) => toast('Siaran', t)); // siaran tidak bergantung pada chat
+  if (!user) return toast('Chat', 'username kosong, chat tidak dibaca');
+  if (!custom && !embedded) return toast('Chat', 'APK tanpa mesin Node (MODE=plain), chat tidak bisa dibaca');
   connectRelay(custom || 'ws://127.0.0.1:8080', (e) => { if (e.type === 'status') toast('Chat', e.text); else onEvent(e); },
     (s) => toast('Mesin', s), { type: 'connect', user, signKey: $('signKey').value.trim() });
 };

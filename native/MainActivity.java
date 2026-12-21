@@ -9,7 +9,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
   private boolean full = true;
 
-  @Override public void onCreate(Bundle b) { registerPlugin(LiveStreamPlugin.class); super.onCreate(b); apply(); }
+  @Override public void onCreate(Bundle b) { registerPlugin(LiveStreamPlugin.class); super.onCreate(b); apply();
+    if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 9);
+  }
   @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) apply(); }
 
   void setFull(boolean on) { full = on; apply(); }
