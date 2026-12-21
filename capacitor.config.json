@@ -1,0 +1,7 @@
+{
+  "appId": "com.cubetown.live",
+  "appName": "Cubetown Live",
+  "webDir": "dist",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true }
+}
