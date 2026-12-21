@@ -8,6 +8,7 @@ build_apk() {
   npm run build || return 1
   npx cap add android || return 1
   npx cap sync android || return 1
+  node ci/native.mjs || return 1
   sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
   sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
   (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon) || return 1

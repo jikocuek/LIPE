@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { speak, sfx, unlockAudio, toggleSound } from './audio.js';
+import { speak, sfx, unlockAudio, toggleSound, voiceConfig, saveVoice, testVoice } from './audio.js';
+import { setupLive } from './live.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
 
@@ -76,7 +77,6 @@ for (let i = 0; i < 26; i++) {
 // gerbang CUBETOWN di ujung jalan
 for (const x of [-4.5, 4.5]) { const p = box(1.2, 7, 1.2, 0xc8553d); p.position.set(x, 3.5, -19); scene.add(p); }
 const beam = box(11, 1.4, 1.4, 0xc8553d); beam.position.set(0, 7.3, -19); scene.add(beam);
-const arch = sign('CUBETOWN', 8, 1.2, '#1d2b64', '#ffd23f'); arch.position.set(0, 7.3, -18.25); scene.add(arch);
 // bendera
 const FLAGS = [0xe63946, 0xffd23f, 0x2a9d8f, 0x4361ee, 0xf72585];
 for (const z of [-4, -11]) for (let i = 0; i <= 20; i++) {
@@ -86,7 +86,6 @@ for (const z of [-4, -11]) for (let i = 0; i <= 20; i++) {
 // pos gerbang + petugas
 const counter = box(3.4, 1.1, 1.2, 0x8a4b22); counter.position.set(0.7, 0.55, 1.2); scene.add(counter);
 const monitor = box(0.8, 0.55, 0.08, 0x222831); monitor.position.set(1.4, 1.4, 1.1); scene.add(monitor);
-const gateSign = sign('GERBANG KOTA', 3, 0.55, '#2a9d8f'); gateSign.position.set(0.7, 2.9, 1.82); scene.add(gateSign);
 const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.12, 24), M(0xffd23f)); pad.position.set(-2.1, 0.06, 2.5); scene.add(pad);
 const PAD = { x: -2.1, z: 2.5 };
 const jail = new THREE.Group();
@@ -145,6 +144,17 @@ officer.g.scale.setScalar(1.3); officer.g.position.set(0.7, 0, 0.1); scene.add(o
   const badge = box(0.12, 0.12, 0.04, 0xffd23f); badge.position.set(0.2, 1.25, 0.23);
   officer.g.add(cap, visor, must, badge);
 }
+// title di atas kepala petugas
+{
+  const tex = canvasTex(512, 128, (x) => {
+    x.beginPath(); x.roundRect(8, 16, 496, 96, 48);
+    x.fillStyle = 'rgba(16,26,63,0.92)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#ffd23f'; x.stroke();
+    x.font = '900 52px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#fff'; x.fillText('👑 ADMIN KOTA', 256, 67);
+  });
+  const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  title.scale.set(1.9, 0.475, 1); title.position.y = 2.6; title.renderOrder = 11; officer.g.add(title);
+}
 let officerTalk = false;
 const skinMat = M(0xf2c9a0), angryMat = M(0xd9503a);
 
@@ -172,8 +182,8 @@ function updCitizen(c, dt, t) {
   if (c.mode === 'fly') {
     c.vy -= 18 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; g.rotation.x += c.spin * dt;
     c.x = Math.max(-9, Math.min(9, c.x)); c.z = Math.max(-17, Math.min(4, c.z));
-    if (c.y <= 0) { c.y = 0; c.mode = 'wander'; c.wait = rnd(0.6, 1.6); g.rotation.x = 0; }
-    g.position.set(c.x, c.y, c.z); return;
+    if (c.y <= 0) { c.y = 0; c.mode = 'wander'; c.wait = rnd(0.6, 1.6); g.rotation.x = 0; c.land = 0.35; }
+    pose(c.ch, t * 14, 1, t, dt, true); g.position.set(c.x, c.y, c.z); return;
   }
   let moving = false;
   if (c.wait > 0) c.wait -= dt;
@@ -191,8 +201,13 @@ function updCitizen(c, dt, t) {
   }
   c.gait = THREE.MathUtils.damp(c.gait || 0, moving ? 1 : 0, 7, dt);
   c.wave = Math.max(0, (c.wave || 0) - dt);
-  pose(c.ch, c.phase, c.gait, t + c.id, dt, c.wave > 0 && !moving);
-  g.position.set(c.x, Math.abs(Math.sin(c.phase)) * 0.09 * c.gait, c.z);
+  c.cheer = Math.max(0, (c.cheer || 0) - dt); c.land = Math.max(0, (c.land || 0) - dt); c.age = (c.age || 0) + dt;
+  pose(c.ch, c.phase, c.gait, t + c.id, dt, (c.wave > 0 || c.cheer > 0) && !moving);
+  const hop = c.cheer > 0 ? Math.abs(Math.sin(c.cheer * 7)) : 0, squash = Math.sin(c.land / 0.35 * Math.PI) * 0.22;
+  const base = (c.size || 1) * Math.min(1, 0.3 + c.age * 2.5);
+  g.scale.set(base * (1 + squash * 0.6), base * (1 - squash), base * (1 + squash * 0.6));
+  c.ch.torso.rotation.z = Math.sin(c.phase) * 0.06 * c.gait;
+  g.position.set(c.x, Math.abs(Math.sin(c.phase)) * 0.09 * c.gait + hop * 0.45, c.z);
 }
 function pose(ch, ph, w, t, dt, wave, talk) {
   const k = 1 - Math.exp(-14 * dt), to = (o, ax, v) => { o.rotation[ax] += (v - o.rotation[ax]) * k; };
@@ -312,7 +327,7 @@ function applyFx(fx, c, big = false) {
     case 'flood': flood(); break;
     case 'lightning': lightning(); break;
     case 'props': addProp(fx.prop, fx.n); break;
-    case 'big': c.ch.g.scale.setScalar(1.35); burst(c.x, 1.5, c.z, [0xffd23f], 20, 4); break;
+    case 'big': c.size = 1.35; burst(c.x, 1.5, c.z, [0xffd23f], 20, 4); break;
     case 'coins': burst(c.x, 1.8, c.z, [0xffd23f, 0xffb703], 30, 5, 1.2); break;
     default: confetti(60);
   }
@@ -356,7 +371,7 @@ async function process(a) {
   await Promise.all([voice, T(3300)]);
   $('fjob').textContent = d.job; officerTalk = false;
   const hideBanner = banner(d.kind, d.banner, d.kind === 'disaster' ? a.reason : `Mau jadi ${d.thing}`, `dari ${a.user}`, d.icon);
-  sfx('coin'); speak(d.banner); applyFx(d.fx, c); setTag(c.tag, a.user, d.job, d.icon);
+  sfx('coin'); speak(d.banner); applyFx(d.fx, c); setTag(c.tag, a.user, d.job, d.icon); if (d.kind !== 'disaster') c.cheer = 2;
   await T(2400);
   hideBanner(); hush(); $('form').classList.remove('show'); officer.head.material = skinMat;
   c.mode = 'wander'; c.speed = 2.2; c.tx = rnd(-6, 6); c.tz = rnd(-14, -4);
@@ -431,12 +446,19 @@ async function begin() {
 $('bDemo').onclick = () => { begin(); $('vw').textContent = '● demo'; startDemo(onEvent); };
 $('relay').value = store.get('relayUrl') || '';
 $('bLive').onclick = () => {
-  const user = $('url').value.trim().replace(/^@/, ''), custom = $('relay').value.trim();
+  const raw = $('url').value.trim(), user = (raw.match(/@([\w.]+)/)?.[1] || raw).replace(/^@/, ''), custom = $('relay').value.trim();
   const embedded = !!(window.Capacitor && window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable('CapacitorNodeJS'));
   if (!user) { $('st').textContent = 'Isi username TikTok yang sedang LIVE'; return; }
   if (!custom && !embedded) { $('st').textContent = 'APK ini tanpa Node tertanam: isi alamat relay (ws://…) atau pakai Mode Demo'; return; }
   store.set('ttUser', user); store.set('relayUrl', custom); begin();
   connectRelay(custom || 'ws://127.0.0.1:8080', (e) => { if (e.type === 'status') $('vw').textContent = `● ${e.text}`; else onEvent(e); },
     (s) => { if (s !== 'mesin siap') $('vw').textContent = `● ${s}`; }, { type: 'connect', user });
+};
+setupLive();
+const VF = ['elBase', 'elKey', 'elModel', 'elVoice'];
+VF.forEach((k) => { $(k).value = voiceConfig()[k]; $(k).onchange = () => saveVoice(Object.fromEntries(VF.map((f) => [f, $(f).value.trim()]))); });
+$('bTes').onclick = async () => {
+  $(VF[0]).onchange(); $('elSt').textContent = 'mencoba…';
+  try { $('elSt').textContent = await testVoice(); } catch (e) { $('elSt').textContent = `Gagal: ${e.message}`; }
 };
 Object.assign(window, { onEvent }); // untuk uji manual di konsol: onEvent({type:'chat',user:'Tes',text:'mau jadi raja'})

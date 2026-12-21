@@ -1,18 +1,49 @@
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 
-let ctx, on = true, chain = Promise.resolve(), pending = 0;
+let ctx, on = true, chain = Promise.resolve(), pending = 0, playing;
+export const VOICE_DEFAULT = { elBase: 'https://api.elevenlabs.io', elKey: '', elModel: 'eleven_v4_turbo', elVoice: 'JBFqnCBsd6RMkjVDRZzb' };
+export function voiceConfig() {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('voice')) || {}; } catch (_) {}
+  const c = { ...VOICE_DEFAULT, ...saved };
+  for (const k of ['elBase', 'elModel', 'elVoice']) c[k] ||= VOICE_DEFAULT[k];
+  return c;
+}
+export const saveVoice = (c) => { try { localStorage.setItem('voice', JSON.stringify(c)); } catch (_) {} };
+
+async function eleven(text, c) {
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 8000);
+  try {
+    const r = await fetch(`${c.elBase.replace(/\/+$/, '').replace(/\/v1$/, '')}/v1/text-to-speech/${encodeURIComponent(c.elVoice)}?output_format=mp3_44100_128`, {
+      method: 'POST', signal: abort.signal, headers: { 'xi-api-key': c.elKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, model_id: c.elModel }),
+    });
+    if (!r.ok) throw new Error(`ElevenLabs ${r.status}`);
+    return await ctx.decodeAudioData(await r.arrayBuffer());
+  } finally { clearTimeout(timer); }
+}
+const play = (buf) => new Promise((res) => { playing = ctx.createBufferSource(); playing.buffer = buf; playing.connect(ctx.destination); playing.onended = res; playing.start(); });
+const phone = (text) => Promise.race([TextToSpeech.speak({ text, lang: 'id-ID', rate: 1.05, pitch: 0.9 }), new Promise((r) => setTimeout(r, 9000))]);
+
+export async function testVoice() {
+  unlockAudio();
+  const c = voiceConfig(), text = 'Halo, selamat datang di Gerbang Kota!';
+  if (!c.elKey) { await phone(text); return 'API key kosong, pakai suara HP'; }
+  await play(await eleven(text, c)); return 'Suara AI berhasil';
+}
 export const unlockAudio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); };
-export function toggleSound() { on = !on; if (!on) TextToSpeech.stop().catch(() => {}); return on; }
+export function toggleSound() { on = !on; if (!on) { TextToSpeech.stop().catch(() => {}); try { playing?.stop(); } catch (_) {} } return on; }
 
 // Suara Petugas (Indonesia), diantre supaya tidak bertabrakan
 export function speak(text) {
   if (!on || pending > 2) return Promise.resolve();
   pending++;
   const clean = String(text).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '');
-  chain = chain.then(() => on && Promise.race([
-    TextToSpeech.speak({ text: clean, lang: 'id-ID', rate: 1.05, pitch: 0.9 }),
-    new Promise((r) => setTimeout(r, 9000)),
-  ])).catch(() => {}).finally(() => pending--);
+  chain = chain.then(async () => {
+    if (!on) return;
+    const c = voiceConfig();
+    if (c.elKey && ctx) { try { await play(await eleven(clean, c)); return; } catch (e) { console.warn(e); } }
+    await phone(clean); // cadangan bila ElevenLabs gagal
+  }).catch(() => {}).finally(() => pending--);
   return chain;
 }
 
