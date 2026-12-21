@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { speak, sfx, unlockAudio, toggleSound, voiceConfig, saveVoice, testVoice } from './audio.js';
 import { setupLive } from './live.js';
+import { setupFullscreen } from './fullscreen.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
 
@@ -455,6 +456,7 @@ $('bLive').onclick = () => {
     (s) => { if (s !== 'mesin siap') $('vw').textContent = `● ${s}`; }, { type: 'connect', user });
 };
 setupLive();
+setupFullscreen();
 const VF = ['elBase', 'elKey', 'elModel', 'elVoice'];
 VF.forEach((k) => { $(k).value = voiceConfig()[k]; $(k).onchange = () => saveVoice(Object.fromEntries(VF.map((f) => [f, $(f).value.trim()]))); });
 $('bTes').onclick = async () => {

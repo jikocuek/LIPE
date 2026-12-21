@@ -32,6 +32,11 @@ public class LiveStreamPlugin extends Plugin {
     ContextCompat.startForegroundService(getContext(), i);
     call.resolve();
   }
+  @PluginMethod public void fullscreen(PluginCall call) {
+    boolean on = call.getBoolean("on", true);
+    getActivity().runOnUiThread(() -> ((MainActivity) getActivity()).setFull(on));
+    call.resolve();
+  }
   @PluginMethod public void stop(PluginCall call) {
     getContext().stopService(new Intent(getContext(), LiveService.class));
     call.resolve();
