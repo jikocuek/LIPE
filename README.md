@@ -5,38 +5,19 @@ Game gaya Roblox (karakter voxel) untuk TikTok LIVE. Penonton mengetik alasan ma
 di gerbang, **Petugas Gerbang** memberi jabatan lucu, lalu alasan itu jadi **aturan kota** atau
 **bencana** (meteor, gempa, banjir, petir) secara real-time.
 
-## Cara kerja
-```
-TikTok LIVE ──► server/ (relay Node) ──WebSocket──► APK Cubetown di HP ──► (screen share ke LIVE)
-```
+## Cara kerja (murni APK, tanpa PC)
+Node.js ikut tertanam di dalam APK (plugin `capacitor-nodejs`) dan membaca chat/gift/like LIVE langsung di HP.
 - **chat** → antre di gerbang (1 orang per 25 detik per akun, maks 25 antrean)
 - **gift** → hujan meteor besar
 - **like** → konfeti tiap 30 like
-- **Mode Demo** → penonton palsu, bisa dimainkan tanpa TikTok
+- **Mode Demo** → penonton palsu, tanpa TikTok
 
-## 1. Build APK lewat GitHub Actions
-1. Buat repo GitHub baru, upload semua isi folder ini, push ke `main`.
-2. Buka tab **Actions → Build APK** (otomatis jalan saat push; atau klik *Run workflow*).
-3. Setelah hijau, unduh **cubetown-live-apk** dari *Artifacts* → ekstrak → `cubetown-live.apk`.
-4. Push tag `v1.0.0` untuk melampirkan APK ke halaman *Releases*.
-5. Pasang APK di HP (izinkan "install dari sumber tidak dikenal").
+## Pakai
+1. Buat repo GitHub, upload isi folder ini, push ke `main`.
+2. Tab **Actions → Build APK** (jalan otomatis, atau *Run workflow*). Unduh `cubetown-live-apk` dari *Artifacts*. Push tag `v1.0.0` untuk melampirkannya ke *Releases*.
+3. Pasang APK, buka, ketik username TikTok yang **sedang LIVE**, tekan **Sambung ke LIVE**, lalu bagikan layar HP ke LIVE.
 
-## 2. Jalankan relay TikTok
-```bash
-cd server
-npm install
-TIKTOK_USER=username_tiktok_kamu node server.js
-```
-Akun harus sedang **LIVE**. Di app, isi `ws://IP-KOMPUTER:8080` (HP dan PC satu Wi-Fi) lalu tekan
-**Sambung ke TikTok LIVE**. Untuk akses dari luar jaringan, deploy `server/` ke Render/Railway/VPS
-dan pakai alamat `wss://…`.
-
-> Relay memakai `tiktok-live-connector`, library tidak resmi. Bisa berhenti bekerja bila TikTok
-> mengubah sistemnya. Perbarui dengan `npm update` di folder `server/`.
-
-## 3. Siaran
-Buka app Cubetown di HP, lalu bagikan layar ke TikTok LIVE (atau pakai LIVE Studio di PC dan
-jalankan game di emulator/PC: `npm run dev`).
+> Library `tiktok-live-connector` tidak resmi; bisa berhenti bekerja bila TikTok mengubah sistemnya.
 
 ## Pengembangan
 ```bash

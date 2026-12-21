@@ -353,16 +353,18 @@ renderer.setAnimationLoop(() => {
 
 /* ---------- menu mulai ---------- */
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
-$('url').value = store.get('relayUrl') || '';
+$('url').value = store.get('ttUser') || '';
 async function begin() {
   $('menu').style.display = 'none';
   try { await navigator.wakeLock?.request('screen'); } catch (_) {}
 }
 $('bDemo').onclick = () => { begin(); $('vw').textContent = '● demo'; startDemo(onEvent); };
 $('bLive').onclick = () => {
-  const url = $('url').value.trim();
-  if (!/^wss?:\/\//.test(url)) { $('st').textContent = 'Isi alamat relay, contoh ws://192.168.1.5:8080'; return; }
-  store.set('relayUrl', url); begin();
-  connectRelay(url, onEvent, (s) => { $('vw').textContent = `● ${s}`; });
+  const user = $('url').value.trim().replace(/^@/, '');
+  if (!user) { $('st').textContent = 'Isi username TikTok yang sedang LIVE'; return; }
+  store.set('ttUser', user); begin();
+  // relay Node tertanam di dalam APK (127.0.0.1); butuh beberapa detik untuk start
+  connectRelay('ws://127.0.0.1:8080', (e) => { if (e.type === 'status') $('vw').textContent = `● ${e.text}`; else onEvent(e); },
+    (s) => { if (s !== 'mesin siap') $('vw').textContent = `● ${s}`; }, { type: 'connect', user });
 };
 Object.assign(window, { onEvent }); // untuk uji manual di konsol: onEvent({type:'chat',user:'Tes',text:'mau jadi raja'})

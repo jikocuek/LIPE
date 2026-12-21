@@ -27,8 +27,10 @@ jobs:
 
       - name: Install & test
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm test
+          # dependensi Node.js yang ikut tertanam di APK
+          (cd public/nodejs && npm install --omit=dev)
 
       - name: Build web
         run: npm run build
@@ -38,6 +40,7 @@ jobs:
           npx cap add android
           npx cap sync android
           # kunci orientasi portrait (layar vertikal seperti TikTok)
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK

@@ -1,10 +1,10 @@
 // Event yang diterima game: {type:'chat',user,text} {type:'gift',user,gift,count}
 // {type:'like',user,count} {type:'viewers',count}
-export function connectRelay(url, onEvent, onStatus) {
+export function connectRelay(url, onEvent, onStatus, hello) {
   let ws, closed = false, retry = 1000;
   const open = () => {
     try { ws = new WebSocket(url); } catch (e) { onStatus('url salah'); return; }
-    ws.onopen = () => { retry = 1000; onStatus('terhubung'); };
+    ws.onopen = () => { retry = 1000; onStatus('mesin siap'); if (hello) ws.send(JSON.stringify(hello)); };
     ws.onmessage = (e) => { try { onEvent(JSON.parse(e.data)); } catch (_) {} };
     ws.onerror = () => { try { ws.close(); } catch (_) {} };
     ws.onclose = () => {
