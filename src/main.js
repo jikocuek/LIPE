@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { speak, sfx, unlockAudio, toggleSound, voiceConfig, saveVoice, testVoice } from './audio.js';
-import { setupLive } from './live.js';
-import { setupFullscreen } from './fullscreen.js';
+import { speak, sfx, unlockAudio, voiceConfig, saveVoice, testVoice } from './audio.js';
+import { setupLive, startBroadcast } from './live.js';
+import { judge, setupSettings } from './ai.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
 
@@ -13,15 +13,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- renderer, kamera, cahaya ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const SKY = new THREE.Color(0x9fd3ff), RED = new THREE.Color(0xe0504a);
 const scene = new THREE.Scene();
 scene.background = SKY.clone();
-scene.fog = new THREE.Fog(0x9fd3ff, 20, 48);
+scene.fog = new THREE.Fog(0x9fd3ff, 34, 80);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
-const CAM = new THREE.Vector3(0, 4.4, 10.8), LOOK = new THREE.Vector3(0, 1.9, -1);
+const CAM = new THREE.Vector3(0, 7.4, 14.5), LOOK = new THREE.Vector3(0, 1.2, -4);
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -70,25 +70,28 @@ const winTex = canvasTex(64, 64, (x) => {
   for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { x.fillStyle = (i * 7 + j * 3) % 5 ? '#6fa8dc' : '#ffe08a'; x.fillRect(6 + i * 20, 6 + j * 15, 12, 9); }
 });
 const BCOL = [0xf4a261, 0x2a9d8f, 0xe76f51, 0x8ecae6, 0xb5838d, 0xffb703, 0x90be6d, 0x9d8df1];
-for (let i = 0; i < 26; i++) {
-  const side = i % 2 ? 1 : -1, h = rnd(4, 10), w = rnd(2.6, 4);
-  const b = new THREE.Mesh(G(w, h, 3.2), new THREE.MeshLambertMaterial({ color: pick(BCOL), map: winTex }));
-  b.position.set(side * rnd(8.5, 12), h / 2, 5 - Math.floor(i / 2) * 3.1); scene.add(b);
+for (let i = 0; i < 28; i++) {
+  const side = i % 2 ? 1 : -1, n = Math.floor(i / 2), h = 4 + ((n * 7 + i) % 5) * 1.3, x = side * (10.5 + (n % 3) * 0.7), z = 6 - n * 3.6, c = BCOL[(n + i) % BCOL.length];
+  const b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.6 }));
+  b.position.set(x, h / 2, z); scene.add(b);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.25, 3.3), M(0xf6f1e7)); roof.position.set(x, h + 0.12, z); scene.add(roof);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 1.2), M(c)); top.position.set(x, h + 0.55, z); scene.add(top);
 }
 // gerbang CUBETOWN di ujung jalan
 for (const x of [-4.5, 4.5]) { const p = box(1.2, 7, 1.2, 0xc8553d); p.position.set(x, 3.5, -19); scene.add(p); }
 const beam = box(11, 1.4, 1.4, 0xc8553d); beam.position.set(0, 7.3, -19); scene.add(beam);
 // bendera
 const FLAGS = [0xe63946, 0xffd23f, 0x2a9d8f, 0x4361ee, 0xf72585];
-for (const z of [-4, -11]) for (let i = 0; i <= 20; i++) {
+for (const z of [-13]) for (let i = 0; i <= 20; i++) {
   const x = -9 + i * 0.9, f = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.55, 3), M(FLAGS[i % 5]));
   f.rotation.x = Math.PI; f.position.set(x, 7.6 - 0.9 * Math.sin(Math.PI * i / 20) + 0.9, z); scene.add(f);
 }
 // pos gerbang + petugas
-const counter = box(3.4, 1.1, 1.2, 0x8a4b22); counter.position.set(0.7, 0.55, 1.2); scene.add(counter);
-const monitor = box(0.8, 0.55, 0.08, 0x222831); monitor.position.set(1.4, 1.4, 1.1); scene.add(monitor);
+const counter = box(3.4, 1.1, 1.2, 0x8a4b22); counter.position.set(2.4, 0.55, 1.2); scene.add(counter);
+const monitor = box(0.8, 0.55, 0.08, 0x222831); monitor.position.set(3.1, 1.4, 1.1); scene.add(monitor);
 const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.12, 24), M(0xffd23f)); pad.position.set(-2.1, 0.06, 2.5); scene.add(pad);
-const PAD = { x: -2.1, z: 2.5 };
+const PAD = { x: -0.4, z: 2.4 };
+pad.position.set(PAD.x, 0.06, PAD.z);
 const jail = new THREE.Group();
 jail.add(box(2.2, 0.1, 2, 0x555a66));
 for (let i = 0; i < 6; i++) { const bar = box(0.08, 2.4, 0.08, 0xcfd3da); bar.position.set(-1 + i * 0.4, 1.25, 1); jail.add(bar); }
@@ -124,7 +127,7 @@ function makeTag() {
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 100;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  s.scale.set(2.6, 0.81, 1); s.renderOrder = 10; s.userData = { cv, ctx: cv.getContext('2d'), tex }; return s;
+  s.scale.set(1.9, 0.6, 1); s.renderOrder = 10; s.userData = { cv, ctx: cv.getContext('2d'), tex }; return s;
 }
 function setTag(s, name, job, icon) {
   const { cv, ctx, tex } = s.userData; ctx.clearRect(0, 0, cv.width, cv.height);
@@ -137,7 +140,7 @@ function setTag(s, name, job, icon) {
 
 // petugas
 const officer = makeChar({ shirt: 0x1b2a5c, pants: 0x1b2a5c, skin: 0xf2c9a0, hair: 0x1b2a5c });
-officer.g.scale.setScalar(1.3); officer.g.position.set(0.7, 0, 0.1); scene.add(officer.g);
+officer.g.scale.setScalar(1.3); officer.g.position.set(2.4, 0, 0.1); scene.add(officer.g);
 {
   const cap = box(0.74, 0.22, 0.74, 0xffffff); cap.position.y = 2.1;
   const visor = box(0.6, 0.06, 0.3, 0x1b2a5c); visor.position.set(0, 1.98, 0.42);
@@ -192,13 +195,17 @@ function updCitizen(c, dt, t) {
     const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
     if (d < 0.08) {
       if (c.resolve) { const r = c.resolve; c.resolve = null; c.wave = 1.6; r(); }
-      if (c.mode === 'wander') { c.wait = rnd(0.8, 3); c.tx = rnd(-6.5, 6.5); c.tz = rnd(-15, -3.5); if (Math.random() < 0.3) c.wave = 1.4; }
+      if (c.mode === 'wander') { c.wait = rnd(0.8, 3); c.tx = rnd(0.2, 6.5); c.tz = rnd(-17, -3); if (Math.random() < 0.3) c.wave = 1.4; }
     } else {
       const v = c.speed * Math.min(1, d / 0.7 + 0.25) * (c.gait || 0.3), step = Math.min(d, v * dt);
       c.x += dx / d * step; c.z += dz / d * step; moving = true; c.phase += step * 4.6;
       const diff = Math.atan2(dx, dz) - g.rotation.y;
       g.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-10 * dt));
     }
+  }
+  if (c.mode === 'wander') for (const o of citizens) {
+    const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+    if (o !== c && d > 0.01 && d < 1.4) { c.x += dx / d * (1.4 - d) * dt * 2; c.z += dz / d * (1.4 - d) * dt * 2; }
   }
   c.gait = THREE.MathUtils.damp(c.gait || 0, moving ? 1 : 0, 7, dt);
   c.wave = Math.max(0, (c.wave || 0) - dt);
@@ -227,7 +234,7 @@ function pose(ch, ph, w, t, dt, wave, talk) {
   to(ch.head, 'y', w > 0.5 ? 0 : Math.sin(t * 0.7) * 0.4);
   const blink = t % 3.7 < 0.12 ? 0.1 : 1; ch.eyes.forEach((e) => (e.scale.y = blink));
 }
-['Budi', 'Siti', 'Agus', 'Wati', 'Tono', 'Yuni', 'Eko', 'Ratna'].forEach((n) => spawnCitizen(n, rnd(-6, 6), rnd(-14, -4)));
+['Budi', 'Siti', 'Agus', 'Wati'].forEach((n) => spawnCitizen(n, rnd(-6, 6), rnd(-14, -4)));
 
 /* ---------- pemandangan low poly ---------- */
 const low = (geo, c, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); parent.add(m); return m; };
@@ -353,30 +360,39 @@ function banner(kind, title, text, from, icon) {
 /* ---------- antrean & alur gerbang ---------- */
 const queue = [], lastSeen = new Map();
 let busy = false;
+// barisan di sisi kiri jalan
+function lineUp() {
+  queue.forEach(({ c }, i) => { c.mode = 'walk'; c.wait = 0; c.tx = -2.3 - Math.floor(i / 9) * 1.5; c.tz = 1.2 - (i % 9) * 1.7; c.tag.visible = i < 6; });
+}
 function enqueue(user, reason) {
   const now = Date.now();
   if (now - (lastSeen.get(user) || 0) < 25000 || queue.length >= 25) return;
-  lastSeen.set(user, now); queue.push({ user, reason }); hudQueue();
+  lastSeen.set(user, now);
+  const c = spawnCitizen(user, -10, -6, { mode: 'walk', speed: 5 });
+  queue.push({ user, reason, c, ai: judge(user, reason) }); // AI langsung berpikir saat antre lineUp(); hudQueue();
 }
 async function process(a) {
   const fast = queue.length > 3, T = (ms) => sleep(fast ? ms * 0.55 : ms);
-  const c = spawnCitizen(a.user, -9.5, 2.6, { mode: 'walk', speed: fast ? 5 : 3.2 });
-  c.wait = 0; await walkTo(c, PAD.x, PAD.z); c.ch.g.rotation.y = 0.5;
+  const c = a.c; c.tag.visible = true; c.speed = fast ? 6 : 4; lineUp();
+  await walkTo(c, PAD.x, PAD.z); c.ch.g.rotation.y = 0.5;
   $('fname').textContent = a.user.slice(0, 18); $('freason').textContent = `"${a.reason}"`; $('fjob').textContent = '…';
   $('av').textContent = (a.user[0] || '?').toUpperCase(); $('form').classList.add('show');
-  await T(1300);
-  const d = decide(a.user, a.reason);
+  await T(700);
+  const d = decide(a.user, a.reason), ai = await a.ai, no = ai?.lolos === false;
+  if (ai?.jawaban) d.quip = ai.jawaban;
+  if (no) Object.assign(d, { kind: 'disaster', job: 'DITOLAK', icon: '⛔' });
   officerTalk = true; say(d.quip);
   const voice = speak(`${a.user}. ${d.quip}`);
   if (d.kind === 'disaster') officer.head.material = angryMat;
   await Promise.all([voice, T(3300)]);
   $('fjob').textContent = d.job; officerTalk = false;
-  const hideBanner = banner(d.kind, d.banner, d.kind === 'disaster' ? a.reason : `Mau jadi ${d.thing}`, `dari ${a.user}`, d.icon);
-  sfx('coin'); speak(d.banner); applyFx(d.fx, c); setTag(c.tag, a.user, d.job, d.icon); if (d.kind !== 'disaster') c.cheer = 2;
-  await T(2400);
+  const hideBanner = banner(d.kind, no ? 'DITOLAK' : `LOLOS · ${d.banner}`, no ? 'Permohonan belum disetujui' : d.kind === 'disaster' ? a.reason : `Mau jadi ${d.thing}`, `dari ${a.user}`, no ? '⛔' : d.icon);
+  if (!no) { sfx('coin'); speak(d.banner); applyFx(d.fx, c); } setTag(c.tag, a.user, d.job, d.icon); if (!no && d.kind !== 'disaster') c.cheer = 2;
+  await T(1800);
   hideBanner(); hush(); $('form').classList.remove('show'); officer.head.material = skinMat;
-  c.mode = 'wander'; c.speed = 2.2; c.tx = rnd(-6, 6); c.tz = rnd(-14, -4);
-  while (citizens.length > 60) { const old = citizens.find((x) => x !== c && x.mode !== 'walk'); if (!old) break; burst(old.x, 1, old.z, [0xffffff], 8, 2); removeCitizen(old); }
+  c.ch.g.rotation.y = 0; c.mode = 'wander'; c.speed = 2.2; c.tx = rnd(0.5, 6); c.tz = rnd(-15, -4);
+  if (no) walkTo(c, -12, 5).then(() => removeCitizen(c)); // ditolak: keluar kota
+  while (citizens.length > 26 + queue.length) { const old = citizens.find((x) => x !== c && x.mode === 'wander'); if (!old) break; burst(old.x, 1, old.z, [0xffffff], 8, 2); removeCitizen(old); }
   await sleep(500);
 }
 (async function loop() {
@@ -439,10 +455,6 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) 
 $('url').value = store.get('ttUser') || '';
 async function begin() {
   $('menu').style.display = 'none'; unlockAudio();
-  const b = document.createElement('button'); b.textContent = '🔊';
-  b.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;font-size:22px;padding:8px 12px;border:0;border-radius:12px;background:#0008;width:auto';
-  b.onclick = () => (b.textContent = toggleSound() ? '🔊' : '🔇'); document.body.append(b);
-  try { await navigator.wakeLock?.request('screen'); } catch (_) {}
 }
 $('bDemo').onclick = () => { begin(); $('vw').textContent = '● demo'; startDemo(onEvent); };
 $('relay').value = store.get('relayUrl') || '';
@@ -452,11 +464,12 @@ $('bLive').onclick = () => {
   if (!user) { $('st').textContent = 'Isi username TikTok yang sedang LIVE'; return; }
   if (!custom && !embedded) { $('st').textContent = 'APK ini tanpa Node tertanam: isi alamat relay (ws://…) atau pakai Mode Demo'; return; }
   store.set('ttUser', user); store.set('relayUrl', custom); begin();
+  startBroadcast((t) => ($('vw').textContent = `● ${t}`));
   connectRelay(custom || 'ws://127.0.0.1:8080', (e) => { if (e.type === 'status') $('vw').textContent = `● ${e.text}`; else onEvent(e); },
     (s) => { if (s !== 'mesin siap') $('vw').textContent = `● ${s}`; }, { type: 'connect', user });
 };
 setupLive();
-setupFullscreen();
+setupSettings();
 const VF = ['elBase', 'elKey', 'elModel', 'elVoice'];
 VF.forEach((k) => { $(k).value = voiceConfig()[k]; $(k).onchange = () => saveVoice(Object.fromEntries(VF.map((f) => [f, $(f).value.trim()]))); });
 $('bTes').onclick = async () => {

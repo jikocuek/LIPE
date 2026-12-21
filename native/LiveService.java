@@ -16,11 +16,12 @@ public class LiveService extends Service implements ConnectChecker {
   private void status(String s) { if (listener != null) listener.on(s); }
 
   @Override public int onStartCommand(Intent i, int flags, int id) {
-    if (i == null) { stopSelf(); return START_NOT_STICKY; }
+    if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
     if (Build.VERSION.SDK_INT >= 26)
       getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("live", "Siaran LIVE", NotificationManager.IMPORTANCE_LOW));
     Notification n = (Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "live") : new Notification.Builder(this))
-      .setContentTitle("Cubetown sedang LIVE").setSmallIcon(android.R.drawable.presence_video_online).build();
+      .setContentTitle("Cubetown sedang LIVE")
+      .addAction(android.R.drawable.ic_media_pause, "Hentikan siaran", PendingIntent.getService(this, 0, new Intent(this, LiveService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)).setSmallIcon(android.R.drawable.presence_video_online).build();
     try {
       if (Build.VERSION.SDK_INT >= 30) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
       else startForeground(7, n);
