@@ -7,17 +7,16 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#9fd3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#c{touch-action:none;position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .pill{background:#1d2b64;color:#fff;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid #0e1740}
-#top .pill{font-size:12px;padding:5px 8px;white-space:nowrap}
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;gap:6px}
-#form{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:5%;right:5%;background:#fff6dc;border:4px solid #1d2b64;border-radius:14px;overflow:hidden;opacity:0;visibility:hidden;transform:translateY(-30px);transition:transform .35s cubic-bezier(.2,1.2,.4,1);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#form{position:absolute;max-width:460px;margin:auto;top:calc(env(safe-area-inset-top) + 52px);left:5%;right:5%;background:#fff6dc;border:4px solid #1d2b64;border-radius:14px;overflow:hidden;opacity:0;visibility:hidden;transform:translateY(-30px);transition:transform .35s cubic-bezier(.2,1.2,.4,1);box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #form.show{transform:none;opacity:1;visibility:visible}
 #form header{background:#1d2b64;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-weight:900;letter-spacing:.5px}
 #form header b{background:#ffd23f;color:#1d2b64;font-size:11px;padding:3px 8px;border-radius:6px}
 #form .row{display:flex;gap:10px;padding:10px 12px;align-items:center}
-#av{width:52px;height:52px;border-radius:10px;background:#1d2b64;color:#ffd23f;font-size:28px;font-weight:900;display:grid;place-items:center;flex:none}
+#av{width:52px;height:52px;border-radius:10px;background:#1d2b64;color:#ffd23f;font-size:28px;font-weight:900;display:grid;place-items:center;flex:none;background-size:cover;border:3px solid #ffd23f}
 #form small{display:block;font-size:9px;font-weight:800;color:#8a7a55;letter-spacing:.6px}
 #fname{font-weight:900;font-size:18px;color:#1d2b64}
 #freason{font-style:italic;font-size:14px;color:#333;margin:2px 0 4px}
@@ -33,14 +32,6 @@ html,body{height:100%;overflow:hidden;background:#9fd3ff;font-family:system-ui,-
 #sub.show{opacity:1}
 #sub span{display:inline-block;background:#2f6bdc;color:#fff;font-weight:800;font-size:12px;padding:3px 12px;border-radius:999px;margin-bottom:6px}
 #sub p{color:#fff;font-weight:900;font-size:clamp(18px,5.4vw,28px);line-height:1.2;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000}
-#join{position:absolute;left:10px;bottom:30%;color:#fff;font-weight:800;font-size:13px;background:#14213dcc;padding:6px 12px;border-radius:999px;opacity:0}
-#join.show{animation:join 2.6s ease both}
-@keyframes join{0%{opacity:0;transform:translateX(-30px)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px)}}
-#menu select{padding:11px;border-radius:10px;border:0;font-size:15px}
-#end{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;text-align:center;color:#fff;background:#101a3fe6}
-#end[hidden]{display:none}#endTitle{font-size:26px}#endBody{white-space:pre-line;font-size:17px;line-height:1.7}
-#endBtns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
-#endBtns button{padding:13px;border:0;border-radius:12px;font-weight:800;font-size:15px;background:#ffd23f;color:#14213d}#endBtns button.alt{background:#fff}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 #menu{position:fixed;inset:0;z-index:5;overflow-y:auto;background:linear-gradient(160deg,#101a3f,#2b59b8);color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px)}
 .wrap{max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -65,14 +56,12 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="lk">❤ 0</span><span class="pill" id="vw">👁 —</span></div>
-  <div id="join"></div>
+  <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="vw">● offline</span></div>
   <div id="form"><header><span>CUBETOWN</span><b>FORMULIR MASUK</b></header>
     <div class="row"><div id="av">?</div><div><small>PEMOHON</small><div id="fname"></div><small>ALASAN MASUK</small><div id="freason"></div><small>JABATAN</small><span id="fjob"></span></div></div></div>
   <div id="banner"><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
   <div id="sub"><span>Admin Kota</span><p id="subtext"></p></div>
 </div>
-<div id="end" hidden><h2 id="endTitle"></h2><p id="endBody"></p><div id="endBtns"></div></div>
 <div id="flash"></div>
 <div id="stamp"></div>
 <div id="cap"></div><div id="toast"></div>
@@ -80,7 +69,7 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
   <h1>🧊 GERBANG KOTA</h1><p>Setup LIVE</p>
   <nav id="tabs"></nav>
   <section data-tab="LIVE"><h2>Setup LIVE TikTok</h2><label>Username<input id="url" type="text" placeholder="username yang sedang LIVE" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-    <label>Server URL<input id="rtmpServer" placeholder="rtmp://… (dari TikTok, mis. rtmp://…)" autocapitalize="off" autocomplete="off"></label><label>Stream key<input id="rtmpKey" type="password" autocomplete="off"></label><label style="flex-direction:row;align-items:center;gap:8px"><input id="muteMic" type="checkbox" checked style="width:20px;height:20px">Mute mikrofon (hanya untuk siaran pakai Server URL + stream key)</label><label>Caption LIVE (tampil di layar)<input id="caption" maxlength="90" placeholder="mis. Komen: mau jadi apa di kota ini?"></label><label>API key EulerStream (opsional)<input id="signKey" type="password" autocomplete="off"></label><details><summary>Lanjutan</summary><label>Alamat relay<input id="relay" type="text" placeholder="kosong = bawaan APK" autocapitalize="off" autocomplete="off" spellcheck="false"></label></details></section>
+    <label>Server URL<input id="rtmpServer" placeholder="rtmp://… (dari TikTok, mis. rtmp://…)" autocapitalize="off" autocomplete="off"></label><label>Stream key<input id="rtmpKey" type="password" autocomplete="off"></label><small>Mikrofon otomatis mute (hanya suara game). Akhiri LIVE: ketuk layar kosong 5x.</small><label>Caption LIVE (tampil di layar)<input id="caption" maxlength="90" placeholder="mis. Komen: mau jadi apa di kota ini?"></label><label>API key EulerStream (opsional)<input id="signKey" type="password" autocomplete="off"></label><details><summary>Lanjutan</summary><label>Alamat relay<input id="relay" type="text" placeholder="kosong = bawaan APK" autocapitalize="off" autocomplete="off" spellcheck="false"></label></details></section>
   <section data-tab="AI Jawab"><h2>AI Jawab (OpenRouter)</h2><label>Base API<input id="aiBase" autocapitalize="off"></label><label>API key<input id="aiKey" type="password" autocomplete="off"></label><label>Model<input id="aiModel" autocapitalize="off"></label><label>Gaya jawaban (opsional)<input id="aiStyle" placeholder="mis. tegas, sedikit humor"></label><button id="bAi" class="alt">Simpan & tes jawaban</button><div id="aiSt"></div></section>
   <section data-tab="Suara"><h2>Suara AI (ElevenLabs)</h2><label>Base API<input id="elBase" type="text" placeholder="https://api.elevenlabs.io" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>API key<input id="elKey" type="password" placeholder="kosong = suara HP" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Model ID<input id="elModel" type="text" placeholder="eleven_v4_turbo" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Voice ID<input id="elVoice" type="text" placeholder="JBFqnCBsd6RMkjVDRZzb" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
     <button id="bTes" class="alt">🔊 Simpan & tes suara</button><div id="elSt"></div></section>

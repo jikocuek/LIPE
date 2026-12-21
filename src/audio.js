@@ -40,10 +40,11 @@ export function speak(text) {
   const clean = String(text).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '');
   chain = chain.then(async () => {
     if (!on) return;
+    duck(true);
     const c = voiceConfig();
     if (c.elKey && ctx) { try { await play(await eleven(clean, c)); return; } catch (e) { console.warn(e); } }
     await phone(clean); // cadangan bila ElevenLabs gagal
-  }).catch(() => {}).finally(() => pending--);
+  }).catch(() => {}).finally(() => { if (!--pending) duck(false); });
   return chain;
 }
 
@@ -68,3 +69,8 @@ export function sfx(kind) {
   let v = 0; for (let i = 0; i < d.length; i++) { v = (v + (Math.random() * 2 - 1) * 0.08) * 0.98; d[i] = v; }
   const src = ctx.createBufferSource(); src.buffer = buf; src.connect(g); src.start(t);
 }
+
+// musik latar berulang terus; volume turun saat petugas bicara
+const bgm = new Audio('bgm.mp3'); bgm.loop = true; bgm.preload = 'auto';
+const duck = (low) => { bgm.volume = low ? 0.2 : 0.6; };
+export const startMusic = () => { duck(false); bgm.play().catch(() => {}); };

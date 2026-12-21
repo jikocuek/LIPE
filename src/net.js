@@ -15,7 +15,7 @@ export function connectRelay(url, onEvent, onStatus, hello) {
     };
   };
   open();
-  return () => { closed = true; try { ws && ws.close(); } catch (_) {} };
+  return () => { closed = true; try { ws?.readyState === 1 && ws.send(JSON.stringify({ type: 'connect', user: '' })); ws && ws.close(); } catch (_) {} };
 }
 
 const NAMES = ['Rasyid', 'Dewi', 'Bima', 'Sari', 'Joko', 'Mira', 'Fajar', 'Lina', 'Tegar', 'Nanda', 'A!p', 'Kiki', 'Rani', 'Dimas'];
@@ -48,7 +48,6 @@ export function startDemo(onEvent) {
   loop(() => onEvent({ type: 'chat', user: pick(NAMES) + Math.floor(Math.random() * 90), text: pick(REASONS) }), 3500, 7000);
   loop(() => onEvent({ type: 'like', user: pick(NAMES), count: 8 + Math.floor(Math.random() * 20) }), 2500, 5000);
   loop(() => { viewers += Math.floor(Math.random() * 7) - 2; onEvent({ type: 'viewers', count: viewers }); }, 4000, 6000);
-  loop(() => onEvent({ type: 'join', user: pick(NAMES) }), 2000, 5000);
   loop(() => onEvent({ type: 'gift', user: pick(NAMES), gift: 'Rose', count: 1 }), 40000, 70000);
   return () => timers.forEach(clearTimeout);
 }

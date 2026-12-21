@@ -29,11 +29,15 @@ public class LiveService extends Service implements ConnectChecker {
       display = new RtmpDisplay(getApplicationContext(), true, this);
       display.setIntentResult(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
       int dpi = getResources().getDisplayMetrics().densityDpi;
+      android.util.DisplayMetrics real = new android.util.DisplayMetrics();
+      ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(real);
+      // tinggi video ikut rasio layar, supaya siaran penuh tanpa bar hitam
+      int vh = Math.max(1280, Math.min(1600, Math.round(720f * real.heightPixels / real.widthPixels / 16) * 16));
       boolean mute = i.getBooleanExtra("muteMic", true);
       if (mute && Build.VERSION.SDK_INT < 29) { status("mute mikrofon butuh Android 10+"); stopSelf(); return START_NOT_STICKY; }
       // mute: rekam suara internal aplikasi saja, suara sekitar tidak ikut
       boolean audio = mute ? display.prepareInternalAudio(128000, 44100, true) : display.prepareAudio(128000, 44100, true, false, false);
-      if (audio && display.prepareVideo(720, 1280, 30, 2500000, 0, dpi))
+      if (audio && display.prepareVideo(720, vh, 30, 2500000, 0, dpi))
         display.startStream(i.getStringExtra("url"));
       else { status("HP tidak mendukung encoder"); stopSelf(); }
     } catch (Exception e) { status("error: " + e.getMessage()); stopSelf(); }

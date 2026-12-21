@@ -17,19 +17,19 @@ function connect(user) {
   send({ type: 'status', text: 'menyambung ke @' + user + '…' });
   c.connect().then(() => { retry = 0; send({ type: 'status', text: 'tersambung @' + user }); })
     .catch((e) => { send({ type: 'status', text: 'gagal: ' + (e.message || e).toString().slice(0, 100) }); again(); });
-  c.on('chat', (d) => send({ type: 'chat', user: who(d), text: d.comment ?? d.content }));
-  c.on('gift', (d) => { const g = d.giftDetails || d.gift || d; if ((g.giftType ?? g.type) === 1 && !d.repeatEnd) return; send({ type: 'gift', user: who(d), gift: g.giftName || g.name, count: d.repeatCount || 1 }); });
-  c.on('like', (d) => send({ type: 'like', user: who(d), count: d.likeCount || 1, total: Number(d.totalLikeCount ?? d.total) || 0 }));
+  c.on('chat', (d) => send({ type: 'chat', user: who(d), text: d.comment ?? d.content, pic: d.user?.profilePictureUrl || d.user?.profilePicture?.url?.[0] || d.user?.avatarThumb?.urlList?.[0] || d.profilePictureUrl }));
   c.on('member', (d) => send({ type: 'join', user: who(d) }));
-  c.on('roomUser', (d) => { const n = Number(d.viewerCount ?? d.total); if (Number.isFinite(n)) send({ type: 'viewers', count: n }); });
+  c.on('follow', () => send({ type: 'social' }));
+  c.on('share', () => send({ type: 'social' }));
+  c.on('gift', (d) => { const g = d.giftDetails || d.gift || d; if ((g.giftType ?? g.type) === 1 && !d.repeatEnd) return; send({ type: 'gift', user: who(d), gift: g.giftName || g.name, count: d.repeatCount || 1 }); });
+  c.on('like', (d) => send({ type: 'like', user: who(d), count: d.likeCount || 1 }));
+  c.on('roomUser', (d) => send({ type: 'viewers', count: d.viewerCount ?? d.total ?? 0 }));
   c.on('disconnected', again);
   c.on('error', (e) => send({ type: 'status', text: 'error: ' + String(e?.info || e?.message || e).slice(0, 100) }));
   c.on('streamEnd', () => send({ type: 'status', text: 'LIVE berakhir' }));
 }
 
 wss.on('connection', (ws) => {
-  ws.on('close', () => { if (!wss.clients.size) { wanted = ''; stop(); } });
   ws.on('message', (m) => { try { const o = JSON.parse(m); if (o.type === 'connect') SignConfig.apiKey = o.signKey || undefined, connect(String(o.user || '').replace(/^@/, '').trim()); } catch (_) {} });
 });
-process.on('unhandledRejection', (e) => send({ type: 'status', text: 'error: ' + String(e?.message || e).slice(0, 60) }));
 process.on('uncaughtException', (e) => send({ type: 'status', text: 'error: ' + String(e.message).slice(0, 60) }));
