@@ -27,30 +27,10 @@ jobs:
       - name: Install & test
         run: |
           npm install --legacy-peer-deps
-          npm ls capacitor-nodejs @capacitor/core --depth=0 || true
           npm test
-          # dependensi Node.js yang ikut tertanam di APK
-          (cd public/nodejs && npm install --omit=dev)
 
-      - name: Build web
-        run: npm run build
-
-      - name: Generate Android project
-        run: |
-          npx cap add android
-          npx cap sync android
-          # kunci orientasi portrait (layar vertikal seperti TikTok)
-          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
-          sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
-
-      - name: Build debug APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk cubetown-live.apk
+      - name: Build APK
+        run: bash ci/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
