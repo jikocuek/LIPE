@@ -27,6 +27,7 @@ jobs:
       - name: Install & test
         run: |
           npm install --legacy-peer-deps
+          npm ls capacitor-nodejs @capacitor/core --depth=0 || true
           npm test
           # dependensi Node.js yang ikut tertanam di APK
           (cd public/nodejs && npm install --omit=dev)
