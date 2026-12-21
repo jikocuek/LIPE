@@ -37,5 +37,7 @@ if [ "$MODE" != node ]; then
 fi
 
 cp android/app/build/outputs/apk/debug/app-debug.apk cubetown-live.apk
+unzip -tq cubetown-live.apk || { echo "::error::APK rusak, build dibatalkan"; exit 1; }
+{ echo "Ukuran APK: $(stat -c %s cubetown-live.apk) byte"; echo "SHA256: $(sha256sum cubetown-live.apk | cut -d' ' -f1)"; } | tee -a "$GITHUB_STEP_SUMMARY"
 echo "MODE=$MODE" | tee -a "$GITHUB_STEP_SUMMARY"
 echo "APK: $MODE (node = Node tertanam aktif; plain = tanpa Node tertanam, pakai Mode Demo / alamat relay)" >> "$GITHUB_STEP_SUMMARY"

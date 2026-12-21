@@ -50,6 +50,13 @@ export function speak(text) {
 export function sfx(kind) {
   if (!on || !ctx) return;
   const t = ctx.currentTime, g = ctx.createGain(); g.connect(ctx.destination);
+  if (kind === 'win' || kind === 'fail') {
+    const notes = kind === 'win' ? [523, 659, 784, 1047] : [311, 233, 155];
+    const o = ctx.createOscillator(); o.type = kind === 'win' ? 'triangle' : 'sawtooth';
+    notes.forEach((f, i) => o.frequency.setValueAtTime(f, t + i * 0.12));
+    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+    o.connect(g); o.start(t); o.stop(t + 0.8); return;
+  }
   const len = kind === 'rumble' ? 1.8 : kind === 'boom' ? 0.7 : 0.35;
   g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
   if (kind === 'coin') {

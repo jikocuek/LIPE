@@ -44,6 +44,13 @@ summary{font-size:12px;opacity:.8}#st,#elSt{font-size:12px;color:#ffe08a}#st:emp
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0004;padding:4px;border-radius:14px}
 #menu #tabs button{padding:10px 2px;font-size:13px;background:none;color:#fff}#menu #tabs button.on{background:#ffd23f;color:#14213d}
 section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
+#stamp{position:fixed;left:50%;top:38%;z-index:4;pointer-events:none;opacity:0;white-space:nowrap;font-weight:900;font-size:min(12vw,56px);letter-spacing:2px;padding:8px 22px;border:7px solid;border-radius:18px;background:#fffffff0;transform:translate(-50%,-50%)}
+#stamp.ok{color:#139a4c}#stamp.no{color:#d5192c}
+#stamp.show{animation:stamp 1.8s cubic-bezier(.2,.9,.3,1) both}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(3) rotate(-25deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(.88) rotate(-9deg)}26%{transform:translate(-50%,-50%) scale(1.06) rotate(-9deg)}34%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-9deg)}100%{opacity:0;transform:translate(-50%,-80%) scale(.95) rotate(-9deg)}}
+#cap,#toast{position:fixed;left:5%;right:5%;z-index:4;text-align:center;color:#fff;font-weight:800;border-radius:14px;padding:8px 14px;pointer-events:none}
+#cap{bottom:calc(env(safe-area-inset-bottom) + 14px);background:#e0245ee6;font-size:15px}
+#toast{top:45%;background:#000c;font-size:13px}#cap:empty,#toast:empty{display:none}
 </style>
 </head>
 <body>
@@ -56,15 +63,18 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
   <div id="sub"><span>Admin Kota</span><p id="subtext"></p></div>
 </div>
 <div id="flash"></div>
+<div id="stamp"></div>
+<div id="cap"></div><div id="toast"></div>
 <div id="menu"><div class="wrap">
   <h1>🧊 GERBANG KOTA</h1><p>Setup LIVE</p>
   <nav id="tabs"></nav>
-  <section data-tab="LIVE"><h2>TikTok LIVE</h2><label>Username<input id="url" type="text" placeholder="username yang sedang LIVE" autocapitalize="off" autocomplete="off" spellcheck="false"></label><div id="st"></div>
-    <details><summary>Lanjutan</summary><label>Alamat relay<input id="relay" type="text" placeholder="kosong = bawaan APK" autocapitalize="off" autocomplete="off" spellcheck="false"></label></details></section>
+  <section data-tab="LIVE"><h2>TikTok LIVE</h2><label>Username<input id="url" type="text" placeholder="username yang sedang LIVE" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <label>Caption LIVE (tampil di layar)<input id="caption" maxlength="90" placeholder="mis. Komen: mau jadi apa di kota ini?"></label><label>API key EulerStream (opsional)<input id="signKey" type="password" autocomplete="off"></label><details><summary>Lanjutan</summary><label>Alamat relay<input id="relay" type="text" placeholder="kosong = bawaan APK" autocapitalize="off" autocomplete="off" spellcheck="false"></label></details></section>
   <section data-tab="AI Jawab"><h2>AI Jawab (OpenRouter)</h2><label>Base API<input id="aiBase" autocapitalize="off"></label><label>API key<input id="aiKey" type="password" autocomplete="off"></label><label>Model<input id="aiModel" autocapitalize="off"></label><label>Gaya jawaban (opsional)<input id="aiStyle" placeholder="mis. tegas, sedikit humor"></label><button id="bAi" class="alt">Simpan & tes jawaban</button><div id="aiSt"></div></section>
   <section data-tab="Suara"><h2>Suara AI (ElevenLabs)</h2><label>Base API<input id="elBase" type="text" placeholder="https://api.elevenlabs.io" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>API key<input id="elKey" type="password" placeholder="kosong = suara HP" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Model ID<input id="elModel" type="text" placeholder="eleven_v4_turbo" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Voice ID<input id="elVoice" type="text" placeholder="JBFqnCBsd6RMkjVDRZzb" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
     <button id="bTes" class="alt">🔊 Simpan & tes suara</button><div id="elSt"></div></section>
   <section data-tab="Siaran"><h2>Siaran dari APK</h2><label>Server URL<input id="rtmpServer" placeholder="rtmp://… (kosong = tanpa siaran)" autocapitalize="off" autocomplete="off"></label><label>Stream key<input id="rtmpKey" type="password" autocomplete="off"></label></section>
+  <div id="st"></div>
   <button id="bLive">🔴 Mulai LIVE</button>
   <button id="bDemo" class="alt">▶ Mode Demo</button>
 </div></div>
