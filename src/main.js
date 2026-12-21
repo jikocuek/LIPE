@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { speak, sfx, unlockAudio, voiceConfig, saveVoice, testVoice } from './audio.js';
-import { setupLive, startBroadcast } from './live.js';
+import { setupLive, startBroadcast, stopBroadcast } from './live.js';
 import { judge, setupSettings } from './ai.js';
+import { setupEnd, stats } from './end.js';
+import { makeCity } from './city.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
 
@@ -286,7 +288,9 @@ function pose(ch, ph, w, t, dt, wave, talk, mood) {
   to(ch.head, 'z', sad ? Math.sin(t * 6) * 0.16 : Math.sin(t * 1.1) * 0.05);
   ch.torso.scale.y = 1 + Math.sin(t * 2.2) * 0.018;
   to(ch.torso, 'x', sad ? 0.28 : 0.09 * w);
-  to(ch.head, 'y', w > 0.5 ? 0 : Math.sin(t * 0.7) * 0.4);
+  const twist = Math.sin(ph) * 0.16 * w;
+  to(ch.torso, 'y', twist);
+  to(ch.head, 'y', w > 0.5 ? -twist * 0.5 : Math.sin(t * 0.7) * 0.4);
   const blink = t % 3.7 < 0.12 ? 0.1 : 1; ch.eyes.forEach((e) => (e.scale.y = blink));
 }
 ['Budi', 'Siti', 'Agus', 'Wati'].forEach((n) => spawnCitizen(n, rnd(-6, 6), rnd(-14, -4)));
@@ -329,6 +333,8 @@ function updScenery(dt, t) {
   trees.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.3 + i) * 0.05; });
   for (const c of clouds) { c.position.x += dt * 0.35; if (c.position.x > 22) c.position.x = -22; }
 }
+
+const updCity = makeCity(scene, winTex);
 
 /* ---------- partikel & efek ---------- */
 const parts = [], pgeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
@@ -414,6 +420,7 @@ function applyFx(fx, c, big = false) {
 let officerMood = '', officerMoodT = 0;
 const vfx = [];
 function verdictFx(c, ok) {
+  stats[ok ? 'ok' : 'no']++;
   const color = ok ? 0x35e07a : 0xff3b4e;
   const mat = () => new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: ok ? THREE.AdditiveBlending : THREE.NormalBlending });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 40), mat()); ring.rotation.x = -Math.PI / 2; ring.position.set(c.x, 0.15, c.z);
@@ -443,7 +450,19 @@ function say(text) {
 const hush = () => $('sub').classList.remove('show');
 function hudCount() { $('pop').textContent = `🏙️ Warga: ${citizens.length}`; }
 let viewers = null;
-function hudQueue() { $('que').textContent = `⏳ Antrean: ${queue.length}`; $('vw').textContent = viewers == null ? $('vw').textContent : `👁 ${viewers}`; }
+function hudQueue() { $('que').textContent = `⏳ Antrean: ${queue.length}`; }
+// angka bergulir halus menuju nilai terbaru
+let likeTotal = 0, demo = false, shownV = 0, shownL = 0, joinT = 0;
+function updStats(dt) {
+  shownV = THREE.MathUtils.damp(shownV, viewers || 0, 6, dt); shownL = THREE.MathUtils.damp(shownL, likeTotal, 6, dt);
+  const v = viewers == null ? '👁 —' : `👁 ${Math.round(shownV).toLocaleString('id-ID')}`;
+  $('vw').textContent = demo ? `${v} DEMO` : v;
+  $('lk').textContent = `❤ ${Math.round(shownL).toLocaleString('id-ID')}`;
+}
+function joined(user) {
+  const el = $('join'); if (performance.now() - joinT < 1200) return; joinT = performance.now();
+  el.textContent = `👋 ${user} masuk kota`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
 function banner(kind, title, text, from, icon) {
   const b = $('banner'); b.className = kind;
   $('btitle').textContent = title; $('btext').textContent = text; $('bfrom').textContent = from; $('bicon').textContent = icon;
@@ -462,7 +481,8 @@ function enqueue(user, reason) {
   if (now - (lastSeen.get(user) || 0) < 25000 || queue.length >= 25) return;
   lastSeen.set(user, now);
   const c = spawnCitizen(user, -10, -6, { mode: 'walk', speed: 5 });
-  queue.push({ user, reason, c, ai: judge(user, reason) }); // AI langsung berpikir saat antre lineUp(); hudQueue();
+  queue.push({ user, reason, c, ai: judge(user, reason) }); // AI langsung berpikir saat antre
+  lineUp(); hudQueue();
 }
 async function process(a) {
   const fast = queue.length > 3, T = (ms) => sleep(fast ? ms * 0.55 : ms);
@@ -501,9 +521,17 @@ async function process(a) {
 })();
 
 /* ---------- event live ---------- */
-let likes = 0;
+let likes = 0, ended = false, stopChat = null, stopDemo = null;
+const ender = setupEnd(async () => {
+  ended = true; queue.length = 0; stopChat?.(); stopDemo?.(); viewers = null; hudQueue();
+  return stopBroadcast();
+});
 function onEvent(e) {
-  if (!e || typeof e !== 'object') return;
+  if (ended || !e || typeof e !== 'object') return;
+  if (e.type === 'chat') stats.comments++;
+  if (e.type === 'gift') stats.gifts += e.count || 1;
+  if (e.type === 'like') stats.likes += e.count || 1;
+  if (e.type === 'viewers') stats.peak = Math.max(stats.peak, e.count);
   if (e.type === 'chat') {
     const text = sanitize(e.text), user = sanitize(e.user, 18) || 'Penonton';
     if (text.length >= 3 && !text.startsWith('@')) enqueue(user, text);
@@ -514,8 +542,9 @@ function onEvent(e) {
     const hide = banner('disaster', 'BENCANA BESAR!', `${user} kirim ${sanitize(e.gift, 20) || 'hadiah'}`, 'Hujan meteor!', '☄️');
     officer.skull.material = angryMat; setTimeout(() => { hide(); officer.skull.material = skinMat; }, 3500);
   } else if (e.type === 'like') {
-    likes += e.count || 1; while (likes >= 30) { likes -= 30; confetti(40); }
-  } else if (e.type === 'viewers') { viewers = e.count; hudQueue(); }
+    likes += e.count || 1; likeTotal = Math.max(likeTotal + (e.count || 1), e.total || 0); while (likes >= 30) { likes -= 30; confetti(40); }
+  } else if (e.type === 'join') joined(sanitize(e.user, 18) || 'Penonton');
+  else if (e.type === 'viewers') { viewers = e.count; hudQueue(); }
 }
 
 /* ---------- loop render ---------- */
@@ -523,7 +552,7 @@ let last = performance.now(), time = 0, zoom = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
   for (const c of citizens.slice()) updCitizen(c, dt, time);
-  updProps(dt, time); updScenery(dt, time);
+  updProps(dt, time); updScenery(dt, time); updCity(dt, time, viewers); updStats(dt);
   officerMoodT = Math.max(0, officerMoodT - dt);
   pose(officer, 0, 0, time, dt, false, officerTalk, officerMoodT > 0 ? officerMood : '');
   updVerdictFx(dt);
@@ -552,9 +581,9 @@ renderer.setAnimationLoop(() => {
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 $('url').value = store.get('ttUser') || '';
 async function begin() {
-  $('menu').style.display = 'none'; $('cap').textContent = $('caption').value.trim(); unlockAudio();
+  $('menu').style.display = 'none'; ender.show(); $('cap').textContent = $('caption').value.trim(); unlockAudio();
 }
-$('bDemo').onclick = () => { begin(); $('vw').textContent = '● demo'; startDemo(onEvent); };
+$('bDemo').onclick = () => { begin(); demo = true; stopDemo = startDemo(onEvent); };
 $('relay').value = store.get('relayUrl') || '';
 $('bLive').onclick = () => {
   const raw = $('url').value.trim(), user = (raw.match(/@([\w.]+)/)?.[1] || raw).replace(/^@/, ''), custom = $('relay').value.trim();
@@ -565,8 +594,8 @@ $('bLive').onclick = () => {
   startBroadcast((t) => toast('Siaran', t)); // siaran tidak bergantung pada chat
   if (!user) return toast('Chat', 'username kosong, chat tidak dibaca');
   if (!custom && !embedded) return toast('Chat', 'APK tanpa mesin Node (MODE=plain), chat tidak bisa dibaca');
-  connectRelay(custom || 'ws://127.0.0.1:8080', (e) => { if (e.type === 'status') toast('Chat', e.text); else onEvent(e); },
-    (s) => toast('Mesin', s), { type: 'connect', user, signKey: $('signKey').value.trim() });
+  stopChat = connectRelay(custom || 'ws://127.0.0.1:8080', (e) => { if (e.type === 'status') { if (/^(gagal|error|LIVE berakhir|menyambung)/.test(e.text)) viewers = null; toast('Chat', e.text); if (e.text === 'LIVE berakhir') ender.finish(); } else onEvent(e); },
+    (s) => { if (s !== 'mesin siap') viewers = null; toast('Mesin', s); }, { type: 'connect', user, signKey: $('signKey').value.trim() });
 };
 setupLive();
 setupSettings();

@@ -28,7 +28,7 @@ public class LiveStreamPlugin extends Plugin {
     if (r.getResultCode() != Activity.RESULT_OK || r.getData() == null) { call.reject("Izin rekam layar ditolak"); return; }
     LiveService.listener = text -> { JSObject o = new JSObject(); o.put("text", text); notifyListeners("status", o); };
     Intent i = new Intent(getContext(), LiveService.class)
-      .putExtra("code", r.getResultCode()).putExtra("data", r.getData()).putExtra("url", call.getString("url"));
+      .putExtra("code", r.getResultCode()).putExtra("data", r.getData()).putExtra("url", call.getString("url")).putExtra("muteMic", call.getBoolean("muteMic", true)).putExtra("width", call.getInt("width", 720));
     ContextCompat.startForegroundService(getContext(), i);
     call.resolve();
   }
