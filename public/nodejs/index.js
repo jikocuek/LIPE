@@ -31,4 +31,5 @@ wss.on('connection', (ws) => {
   ws.on('close', () => { if (!wss.clients.size) { wanted = ''; stop(); } });
   ws.on('message', (m) => { try { const o = JSON.parse(m); if (o.type === 'connect') SignConfig.apiKey = o.signKey || undefined, connect(String(o.user || '').replace(/^@/, '').trim()); } catch (_) {} });
 });
+process.on('unhandledRejection', (e) => send({ type: 'status', text: 'error: ' + String(e?.message || e).slice(0, 60) }));
 process.on('uncaughtException', (e) => send({ type: 'status', text: 'error: ' + String(e.message).slice(0, 60) }));

@@ -15,7 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- renderer, kamera, cahaya ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const SKY = new THREE.Color(0xcfe0ee), RED = new THREE.Color(0xe0504a);
@@ -35,7 +35,7 @@ addEventListener('resize', resize); resize();
 scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x7a6248, 1.25));
 const sun = new THREE.DirectionalLight(0xffd9a0, 3.1); sun.position.set(9, 15, 8);
 sun.castShadow = true; sun.shadow.radius = 3;
-const rim = new THREE.DirectionalLight(0x9cc4ff, 1.1); rim.position.set(-10, 8, -12); scene.add(rim); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+const rim = new THREE.DirectionalLight(0x9cc4ff, 1.1); rim.position.set(-10, 8, -12); scene.add(rim); sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 });
 const shade = (o) => o.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial) m.castShadow = m.receiveShadow = true; }); scene.add(sun);
 
@@ -157,7 +157,7 @@ function makeChar(o) {
   if (style === 1) extra.push(ball(0.16, 0.14, 0.16, o.hair, 0, 0.31, -0.06));
   if (style === 2) extra.push(ball(0.3, 0.34, 0.18, o.hair, 0, -0.05, -0.19));
   head.add(skull, hair, mouth, ...eyes, ...extra);
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.09, 18), M(0x2b2b33)); belt.scale.z = 0.65; belt.position.y = 0.78;
+  const belt = new THREE.Mesh(geos.belt || (geos.belt = new THREE.CylinderGeometry(0.355, 0.355, 0.09, 18)), M(0x2b2b33)); belt.scale.z = 0.65; belt.position.y = 0.78;
   const neck = ball(0.12, 0.12, 0.12, o.skin, 0, 1.44, 0);
   g.add(...legs, ...arms, torso, head, belt, neck, ball(0.1, 0.05, 0.04, 0xffffff, -0.09, 1.38, 0.2), ball(0.1, 0.05, 0.04, 0xffffff, 0.09, 1.38, 0.2));
   shade(g);
@@ -353,7 +353,7 @@ function meteorShower(n, big = false) {
   tint = 1;
   for (let i = 0; i < n; i++) setTimeout(() => {
     const tx = rnd(-6, 6), tz = rnd(-14, -3);
-    const m = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.9 : 0.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a1f }));
+    const m = new THREE.Mesh(geos[`met${big}`] || (geos[`met${big}`] = new THREE.SphereGeometry(big ? 0.9 : 0.5, 8, 6)), new THREE.MeshBasicMaterial({ color: 0xff8a1f }));
     m.position.set(tx - 8, 18, tz - 4); scene.add(m); meteors.push({ m, big });
   }, i * rnd(140, 380));
 }

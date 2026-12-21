@@ -34,10 +34,12 @@ public class LiveService extends Service implements ConnectChecker {
       if (mute && Build.VERSION.SDK_INT < 29) { status("mute mikrofon butuh Android 10+"); stopSelf(); return START_NOT_STICKY; }
       // mute: rekam suara internal aplikasi saja, suara sekitar tidak ikut
       boolean audio = mute ? display.prepareInternalAudio(128000, 44100, true) : display.prepareAudio(128000, 44100, true, false, false);
-      if (audio && display.prepareVideo(w, w * 16 / 9, 30, w >= 1080 ? 4500000 : 2500000, 0, dpi))
+      boolean video = audio && display.prepareVideo(w, w * 16 / 9, 30, w >= 1080 ? 4500000 : 2500000, 0, dpi);
+      if (audio && !video && w > 720) video = display.prepareVideo(720, 1280, 30, 2500000, 0, dpi);
+      if (video)
         display.startStream(i.getStringExtra("url"));
       else { status("HP tidak mendukung encoder"); stopSelf(); }
-    } catch (Exception e) { status("error: " + e.getMessage()); stopSelf(); }
+    } catch (Throwable e) { status("error: " + e.getMessage()); stopSelf(); }
     return START_NOT_STICKY;
   }
   @Override public void onDestroy() {

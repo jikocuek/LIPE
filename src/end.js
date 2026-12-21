@@ -26,6 +26,12 @@ export function setupEnd(shutdown) {
     const draw = () => panel('Terima kasih sudah menonton!', `Kota ditutup dalam ${left} detik`, [['Batal, lanjut LIVE', close, true]]);
     draw(); timer = setInterval(() => (--left ? draw() : finish()), 1000);
   }
-  $('bEnd').onclick = () => panel('Akhiri LIVE?', 'Siaran dan pembacaan chat akan dihentikan.', [['Akhiri LIVE', outro], ['Batal', close, true]]);
-  return { show: () => { stats.start = Date.now(); $('bEnd').hidden = false; }, finish };
+  // ketuk area kosong 5x beruntun (jeda maks 0,8 detik) untuk mengakhiri
+  let taps = 0, last = 0;
+  $('c').addEventListener('pointerdown', () => {
+    const now = Date.now(); taps = now - last < 800 ? taps + 1 : 1; last = now;
+    if (taps >= 5 && stats.start && !done && $('end').hidden) { taps = 0; ask(); }
+  });
+  const ask = () => panel('Akhiri LIVE?', 'Siaran dan pembacaan chat akan dihentikan.', [['Akhiri LIVE', outro], ['Batal', close, true]]);
+  return { show: () => { stats.start = Date.now(); }, finish };
 }

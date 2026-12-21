@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#9fd3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none;position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .pill{background:#1d2b64;color:#fff;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid #0e1740}
 #top .pill{font-size:12px;padding:5px 8px;white-space:nowrap}
@@ -37,7 +37,6 @@ html,body{height:100%;overflow:hidden;background:#9fd3ff;font-family:system-ui,-
 #join.show{animation:join 2.6s ease both}
 @keyframes join{0%{opacity:0;transform:translateX(-30px)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px)}}
 #menu select{padding:11px;border-radius:10px;border:0;font-size:15px}
-#bEnd{position:fixed;right:10px;bottom:30%;z-index:4;border:0;border-radius:999px;padding:9px 13px;font-weight:800;font-size:12px;color:#fff;background:#c62828cc}
 #end{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;text-align:center;color:#fff;background:#101a3fe6}
 #end[hidden]{display:none}#endTitle{font-size:26px}#endBody{white-space:pre-line;font-size:17px;line-height:1.7}
 #endBtns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
@@ -73,7 +72,6 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
   <div id="banner"><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
   <div id="sub"><span>Admin Kota</span><p id="subtext"></p></div>
 </div>
-<button id="bEnd" hidden>⏹ Akhiri LIVE</button>
 <div id="end" hidden><h2 id="endTitle"></h2><p id="endBody"></p><div id="endBtns"></div></div>
 <div id="flash"></div>
 <div id="stamp"></div>
