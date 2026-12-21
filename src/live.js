@@ -6,8 +6,6 @@ let listening = false;
 export function setupLive() {
   try { $('muteMic').checked = localStorage.getItem('muteMic') !== '0'; } catch (_) {}
   $('muteMic').onchange = () => { try { localStorage.setItem('muteMic', $('muteMic').checked ? '1' : '0'); } catch (_) {} };
-  try { $('res').value = localStorage.getItem('res') || '720'; } catch (_) {}
-  $('res').onchange = () => { try { localStorage.setItem('res', $('res').value); } catch (_) {} };
   for (const id of ['rtmpServer', 'rtmpKey']) { try { $(id).value = localStorage.getItem(id) || ''; } catch (_) {} }
 }
 // dipanggil saat "Mulai LIVE": siaran jalan otomatis bila server & key diisi
@@ -21,7 +19,7 @@ export async function startBroadcast(say) {
   try { localStorage.setItem('rtmpServer', s); localStorage.setItem('rtmpKey', k); } catch (_) {}
   if (!Capacitor.isNativePlatform()) return say('siaran hanya di APK');
   if (!listening) { listening = true; Live.addListener('status', (e) => say(e.text)); }
-  try { await Live.start({ url: `${s}/${k}`, muteMic: $('muteMic').checked, width: Number($('res').value) || 720 }); } catch (e) { say(e.message); }
+  try { await Live.start({ url: `${s}/${k}`, muteMic: $('muteMic').checked }); } catch (e) { say(e.message); }
 }
 
 // kembalikan pesan bila gagal, supaya ringkasan tidak mengaku siaran sudah berhenti

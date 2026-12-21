@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const COL = [0xe63946, 0x4361ee, 0x2a9d8f, 0xf4a261, 0x9d4edd, 0xf72585, 0xffb703, 0x577590];
-const MAX = 90, BASE = 12;
+const MAX = 30, BASE = 8;
 
 export function makeCity(scene, winTex) {
   const O = new THREE.Object3D(), C = new THREE.Color();
@@ -13,10 +13,10 @@ export function makeCity(scene, winTex) {
   const paint = (m, i, c) => m.setColorAt(i, C.setHex(c));
 
   // cakrawala di belakang gerbang + ruko di tepi jalan
-  const towers = inst(cube(1, 1, 1, 0.5), 96, new THREE.MeshLambertMaterial({ map: winTex }));
-  for (let i = 0; i < 96; i++) {
-    if (i < 72) { O.position.set((i % 12 - 5.5) * 3.8 + rnd(-0.6, 0.6), 0, -26 - Math.floor(i / 12) * 4.6); O.scale.set(rnd(2, 3), rnd(3, 7) + Math.floor(i / 12) * 1.3, rnd(2, 3)); }
-    else { const k = i - 72; O.position.set(k % 2 ? 9 : -9, 0, 5 - Math.floor(k / 2) * 2.4); O.scale.set(1.4, rnd(1.4, 2.6), 2); }
+  const towers = inst(cube(1, 1, 1, 0.5), 48, new THREE.MeshLambertMaterial({ map: winTex }));
+  for (let i = 0; i < 48; i++) {
+    if (i < 32) { O.position.set((i % 8 - 3.5) * 5.2 + rnd(-0.6, 0.6), 0, -26 - Math.floor(i / 8) * 5.5); O.scale.set(rnd(2, 3), rnd(3, 7) + Math.floor(i / 8) * 1.6, rnd(2, 3)); }
+    else { const k = i - 32; O.position.set(k % 2 ? 9 : -9, 0, 5 - Math.floor(k / 2) * 2.4); O.scale.set(1.4, rnd(1.4, 2.6), 2); }
     O.updateMatrix(); towers.setMatrixAt(i, O.matrix); paint(towers, i, COL[(i * 5) % 8]);
   }
 
