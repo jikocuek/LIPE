@@ -13,7 +13,10 @@ export function setupLive() {
 // dipanggil saat "Mulai LIVE": siaran jalan otomatis bila server & key diisi
 export async function startBroadcast(say) {
   const s = $('rtmpServer').value.trim().replace(/\/+$/, ''), k = $('rtmpKey').value.trim();
-  if (!s && !k) return;
+  if (!s && !k) {
+    if ($('muteMic').checked) say('mute hanya berlaku untuk siaran dari aplikasi ini. Matikan mik di TikTok');
+    return;
+  }
   if (!/^rtmps?:\/\//.test(s) || !k) return say('server/key siaran belum benar');
   try { localStorage.setItem('rtmpServer', s); localStorage.setItem('rtmpKey', k); } catch (_) {}
   if (!Capacitor.isNativePlatform()) return say('siaran hanya di APK');

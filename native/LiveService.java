@@ -23,7 +23,9 @@ public class LiveService extends Service implements ConnectChecker {
       .setContentTitle("Cubetown sedang LIVE")
       .addAction(android.R.drawable.ic_media_pause, "Hentikan siaran", PendingIntent.getService(this, 0, new Intent(this, LiveService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)).setSmallIcon(android.R.drawable.presence_video_online).build();
     try {
-      if (Build.VERSION.SDK_INT >= 30) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+      int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+      if (!i.getBooleanExtra("muteMic", true) && Build.VERSION.SDK_INT >= 30) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+      if (Build.VERSION.SDK_INT >= 30) startForeground(7, n, type);
       else startForeground(7, n);
       if (display != null && display.isStreaming()) return START_NOT_STICKY;
       display = new RtmpDisplay(getApplicationContext(), true, this);
@@ -36,9 +38,10 @@ public class LiveService extends Service implements ConnectChecker {
       boolean audio = mute ? display.prepareInternalAudio(128000, 44100, true) : display.prepareAudio(128000, 44100, true, false, false);
       boolean video = audio && display.prepareVideo(w, w * 16 / 9, 30, w >= 1080 ? 4500000 : 2500000, 0, dpi);
       if (audio && !video && w > 720) video = display.prepareVideo(720, 1280, 30, 2500000, 0, dpi);
-      if (video)
+      if (video) {
         display.startStream(i.getStringExtra("url"));
-      else { status("HP tidak mendukung encoder"); stopSelf(); }
+        status(mute ? "mikrofon MATI, hanya suara game" : "mikrofon HIDUP");
+      } else { status("HP tidak mendukung encoder"); stopSelf(); }
     } catch (Throwable e) { status("error: " + e.getMessage()); stopSelf(); }
     return START_NOT_STICKY;
   }

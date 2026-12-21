@@ -58,19 +58,27 @@ function sign(text, w, h, bg, fg = '#fff') {
 }
 
 /* ---------- dunia ---------- */
-const groundTex = canvasTex(128, 128, (x) => {
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
-    x.fillStyle = (i + j) % 2 ? '#e8c9a4' : '#dfb893'; x.fillRect(i * 32, j * 32, 32, 32);
-    x.strokeStyle = '#c99d78'; x.strokeRect(i * 32, j * 32, 32, 32);
-  }
-});
-groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(10, 16); groundTex.magFilter = THREE.NearestFilter;
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 64), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2; ground.position.z = -14; scene.add(ground);
+const noise = (x, base, spread, n) => {
+  x.fillStyle = `rgb(${base},${base},${base + 4})`; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < n; i++) { const v = base + rnd(-spread, spread); x.fillStyle = `rgb(${v},${v},${v + 3})`; x.fillRect(rnd(0, 256), rnd(0, 256), 2, 2); }
+};
+const tiled = (draw, rx, ry) => { const t = canvasTex(256, 256, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; };
+const slab = (w, d, map, x, y, z) => {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map, roughness: 0.93 }));
+  s.rotation.x = -Math.PI / 2; s.position.set(x, y, z); s.receiveShadow = true; scene.add(s); return s;
+};
+const pave = tiled((x) => { noise(x, 165, 14, 2500); x.strokeStyle = '#7d7d80'; x.lineWidth = 3; for (let i = 0; i <= 256; i += 64) { x.strokeRect(i, 0, 64, 256); x.strokeRect(0, i, 256, 64); } }, 14, 24);
+const ground = slab(40, 64, pave, 0, 0, -14);
+slab(12.6, 64, tiled((x) => noise(x, 62, 18, 5000), 3, 16), 0, 0.012, -14);
+const paint = (w, d, c, x, z) => { const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M(c)); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.022, z); l.receiveShadow = true; scene.add(l); };
+for (let z = 5; z > -34; z -= 3) paint(0.14, 1.6, 0xf2c230, 0, z);
+for (const x of [-5.9, 5.9]) paint(0.13, 56, 0xe8e8e8, x, -14);
+for (let x = -5.2; x <= 5.2; x += 1.15) paint(0.6, 2, 0xe8e8e8, x, -15.5);
+for (const x of [-6.4, 6.4]) { const curb = box(0.28, 0.16, 56, 0xbfc0c4); curb.position.set(x, 0.08, -14); scene.add(curb); }
 
 const winTex = canvasTex(64, 64, (x) => {
-  x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64);
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { x.fillStyle = (i * 7 + j * 3) % 5 ? '#6fa8dc' : '#ffe08a'; x.fillRect(6 + i * 20, 6 + j * 15, 12, 9); }
+  x.fillStyle = '#d9d4cb'; x.fillRect(0, 0, 64, 64);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { x.fillStyle = (i * 7 + j * 3) % 5 ? '#3d5a73' : '#b9d4e6'; x.fillRect(5 + i * 20, 5 + j * 15, 14, 11); x.fillStyle = '#8b867e'; x.fillRect(4 + i * 20, 16 + j * 15, 16, 2); }
 });
 const BCOL = [0xf4a261, 0x2a9d8f, 0xe76f51, 0x8ecae6, 0xb5838d, 0xffb703, 0x90be6d, 0x9d8df1];
 for (let i = 0; i < 28; i++) {
@@ -80,20 +88,19 @@ for (let i = 0; i < 28; i++) {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.25, 3.3), M(0xf6f1e7)); roof.position.set(x, h + 0.12, z); scene.add(roof);
   const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 1.2), M(c)); top.position.set(x, h + 0.55, z); scene.add(top);
 }
-// gerbang CUBETOWN di ujung jalan
+// gerbang kota: pilar beton, papan nama, palang, lampu jalan
 {
-  const put = (geo, c, x, y, z = -19) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); scene.add(m); return m; };
-  const glow = new THREE.MeshBasicMaterial({ color: 0xffdf80 });
-  for (const x of [-4.8, 4.8]) {
-    put(G(2.2, 0.9, 2.2), 0x8d8f99, x, 0.45);
-    put(new THREE.CylinderGeometry(0.8, 0.95, 6.4, 10), 0xe9d3a8, x, 4);
-    for (const y of [1.4, 4, 6.8]) put(new THREE.CylinderGeometry(1.02, 1.02, 0.28, 10), 0xb5533c, x, y);
-    put(new THREE.ConeGeometry(1.35, 2, 10), 0xc8453a, x, 8.2); put(new THREE.SphereGeometry(0.2, 8, 6), 0xffd23f, x, 9.35);
-    for (const y of [2.6, 5.3]) { const w = new THREE.Mesh(G(0.45, 0.7, 0.2), glow); w.position.set(x, y, -18.1); scene.add(w); }
+  const put = (w, h, d, c, x, y, z) => { const o = box(w, h, d, c); o.position.set(x, y, z); scene.add(o); return o; };
+  for (const x of [-6.8, 6.8]) {
+    put(2, 0.6, 2, 0x6d7076, x, 0.3, -19); put(1.4, 6.6, 1.4, 0xcfc8ba, x, 3.6, -19); put(1.8, 0.4, 1.8, 0x6d7076, x, 7.1, -19);
+    put(1.7, 2.2, 1.7, 0xe4ded2, x * 0.79, 1.1, -19); put(1.75, 0.8, 1.75, 0x35526b, x * 0.79, 1.55, -19); put(2.1, 0.2, 2.1, 0x8a3b32, x * 0.79, 2.35, -19);
   }
-  put(new THREE.TorusGeometry(4.1, 0.45, 8, 32, Math.PI), 0xb5533c, 0, 5);
-  put(new THREE.TorusGeometry(3.6, 0.13, 6, 32, Math.PI), 0xffd23f, 0, 5);
-  put(G(8, 0.7, 1), 0xe9d3a8, 0, 5.05); put(new THREE.OctahedronGeometry(0.55), 0xffd23f, 0, 9.3);
+  put(13.6, 1.7, 0.7, 0x1f4e8c, 0, 6.1, -19);
+  const name = sign('GERBANG KOTA', 9, 1.4, '#1f4e8c'); name.position.set(0, 6.1, -18.62); scene.add(name);
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) put(0.6, 0.16, 0.16, i % 2 ? 0xffffff : 0xd32f2f, s * (4.3 - i * 0.6), 1.2, -18);
+  for (let z = 3; z > -18; z -= 6) for (const s of [-1, 1]) {
+    put(0.12, 3.8, 0.12, 0x3b3f46, s * 6.65, 1.9, z); put(0.8, 0.1, 0.12, 0x3b3f46, s * 6.3, 3.8, z); put(0.35, 0.12, 0.22, 0xfff3c4, s * 5.95, 3.72, z);
+  }
 }
 // bendera
 const FLAGS = [0xe63946, 0xffd23f, 0x2a9d8f, 0x4361ee, 0xf72585];
@@ -119,8 +126,7 @@ const PAL = [0xe63946, 0x4361ee, 0x2a9d8f, 0xf4a261, 0x9d4edd, 0x43aa8b, 0xf7258
 const SKINS = [0xf2c9a0, 0xd9a272, 0x9c6b43, 0x6b4428], HAIRS = [0x222222, 0x5a3a1c, 0xe0b040, 0x8b2e2e];
 // bagian tubuh membulat (kapsul & bola) agar terlihat lebih hidup
 function pill(w, h, d, c) {
-  const k = `p${w},${h}`, geo = geos[k] || (geos[k] = new THREE.CapsuleGeometry(w / 2, Math.max(h - w, 0.01), 4, 10));
-  const m = new THREE.Mesh(geo, M(c)); m.scale.z = d / w; return m;
+  return box(w, h, d, c);
 }
 const ballGeo = geos.ball || (geos.ball = new THREE.IcosahedronGeometry(1, 2));
 function ball(rx, ry, rz, c, x, y, z) { const m = new THREE.Mesh(ballGeo, M(c)); m.scale.set(rx, ry, rz); m.position.set(x, y, z); return m; }
@@ -138,9 +144,8 @@ function makeChar(o) {
   const arms = [limb(0.22, 0.68, 0.23, o.shirt, -0.46, 1.34, o.skin), limb(0.22, 0.68, 0.23, o.shirt, 0.46, 1.34, o.skin)];
   const torso = pill(0.72, 0.9, 0.46, o.shirt); torso.position.y = 1.02;
   const head = new THREE.Group(); head.position.y = 1.78; head.scale.setScalar(1.18);
-  const skull = ball(0.33, 0.33, 0.32, o.skin, 0, 0, 0);
-  const hair = new THREE.Mesh(geos.hair || (geos.hair = new THREE.SphereGeometry(0.355, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42)), M(o.hair));
-  hair.position.y = 0.02; hair.rotation.x = -0.25;
+  const skull = box(0.62, 0.6, 0.57, o.skin);
+  const hair = box(0.66, 0.17, 0.62, o.hair); hair.position.set(0, 0.29, -0.03);
   const mouth = ball(0.09, 0.028, 0.03, 0x7a2d2d, 0, -0.14, 0.295);
   const eyes = [-0.12, 0.12].map((x) => {
     const e = new THREE.Group(); e.position.set(x, 0.02, 0.3);
@@ -324,10 +329,8 @@ for (let i = 0; i < 70; i++) {
 }
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { tint: { value: 0 } },
   vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'uniform float tint; varying vec3 p; void main(){ float h = clamp(normalize(p).y*2.2,0.0,1.0); vec3 c = mix(vec3(0.99,0.86,0.70), vec3(0.22,0.50,0.92), pow(h,0.6)); float s = pow(max(dot(normalize(p), normalize(vec3(0.45,0.28,-0.85))),0.0),300.0); c += vec3(1.0,0.85,0.55)*s; gl_FragColor = vec4(mix(c, vec3(0.75,0.18,0.16), tint*0.65),1.0); }' });
+  fragmentShader: 'uniform float tint; varying vec3 p; void main(){ float h = clamp(normalize(p).y*2.2,0.0,1.0); vec3 c = mix(vec3(0.82,0.87,0.91), vec3(0.30,0.52,0.82), pow(h,0.6)); float s = pow(max(dot(normalize(p), normalize(vec3(0.45,0.28,-0.85))),0.0),300.0); c += vec3(1.0,0.85,0.55)*s; gl_FragColor = vec4(mix(c, vec3(0.75,0.18,0.16), tint*0.65),1.0); }' });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), skyMat));
-low(G(5.6, 0.06, 44), 0x6b6f7a, 0, 0.0, -14);
-for (let z = 4; z > -34; z -= 3) low(G(0.18, 0.03, 1.3), 0xfff1b0, 0, 0.04, z);
 shade(scene); ground.castShadow = false;
 function updScenery(dt, t) {
   trees.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.3 + i) * 0.05; });
